@@ -8,6 +8,9 @@ import Foundation
 /// 只看灰度，不认颜色，换皮肤/换版本都稳。
 final class ChakraDetector {
 
+    private(set) var lastFrameSize: String = "-"
+    private(set) var lastMaxRatio: Double = 0
+
     private var lastProfiles: [[Double]] = []
     private var lastTriggerAt = Date.distantPast
     private var frameCounter = 0
@@ -25,6 +28,7 @@ final class ChakraDetector {
         frameCounter += 1
         if frameCounter % max(1, cfg.frameDivider) != 0 { return }
 
+        lastFrameSize = "\(CVPixelBufferGetWidth(pixelBuffer))x\(CVPixelBufferGetHeight(pixelBuffer))"
         let ready = (lastProfiles.count == cfg.rois.count)
         var newProfiles: [[Double]] = []
         newProfiles.reserveCapacity(cfg.rois.count)
@@ -49,6 +53,7 @@ final class ChakraDetector {
             newProfiles.append(current ?? previous ?? [])
         }
         lastProfiles = newProfiles
+        lastMaxRatio = maxRatio
 
         guard maxRatio > cfg.changeThreshold else { return }
         guard Date().timeIntervalSince(lastTriggerAt) > cfg.cooldown else { return }
