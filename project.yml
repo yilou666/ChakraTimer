@@ -1,0 +1,57 @@
+name: ChakraTimer
+options:
+  deploymentTarget:
+    iOS: "15.0"
+  bundleIdPrefix: com.yourname
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "15.0"
+    CODE_SIGN_STYLE: Automatic
+    DEVELOPMENT_TEAM: ""
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+
+targets:
+  ChakraTimer:
+    type: application
+    platform: iOS
+    settings:
+      base:
+        INFOPLIST_FILE: AppInfo.plist
+        PRODUCT_BUNDLE_IDENTIFIER: com.yourname.chakratimer
+        PRODUCT_NAME: ChakraTimer
+        TARGETED_DEVICE_FAMILY: "1,2"
+    sources:
+      - path: .
+        includes:
+          - "*.swift"
+          - "Config.plist"
+        excludes:
+          - "SampleHandler.swift"
+    dependencies:
+      - target: BroadcastExtension
+    scheme:
+      testTargets: []
+
+  BroadcastExtension:
+    type: app-extension
+    platform: iOS
+    settings:
+      base:
+        INFOPLIST_FILE: ExtInfo.plist
+        PRODUCT_BUNDLE_IDENTIFIER: com.yourname.chakratimer.broadcast
+        PRODUCT_NAME: BroadcastExtension
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+        TARGETED_DEVICE_FAMILY: "1,2"
+    sources:
+      - path: .
+        includes:
+          - "*.swift"
+          - "Config.plist"
+        excludes:
+          - "ChakraTimerApp.swift"
+          - "ContentView.swift"
+          - "TimerModel.swift"
+          - "BroadcastPicker.swift"
