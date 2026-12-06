@@ -13,10 +13,7 @@ workflows:
           brew install xcodegen || true
           xcodegen --version
       - name: 生成 Xcode 工程
-        script: |
-          xcodegen generate
-          echo "--- 生成的 scheme ---"
-          xcodebuild -list -project ChakraTimer.xcodeproj 2>&1 | head -30
+        script: xcodegen generate
       - name: 编译
         script: |
           set -o pipefail
@@ -25,9 +22,8 @@ workflows:
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" \
             ARCHS=arm64 ONLY_ACTIVE_ARCH=NO > build.log 2>&1 || {
-              echo "============ 编译失败，下面是错误行 ============"
-              grep -i -E "error:|BUILD FAILED|failed|The following build commands" build.log | head -80 || true
-              echo "============ 错误行结束 ============"
+              echo "============ 编译失败，错误行如下 ============"
+              grep -i -E "error:|BUILD FAILED" build.log | head -60 || true
               exit 1
             }
       - name: 打包 ipa
@@ -39,5 +35,19 @@ workflows:
           cp -R "$APP" Payload/
           zip -qr ChakraTimer-unsigned.ipa Payload
           ls -lh ChakraTimer-unsigned.ipa
+      - name: 上传到公共存储并打印下载链接
+        script: |
+          echo "================ 下载链接开始 ================"
+          echo "catbox:"
+          curl -s -F "reqtype=fileupload" \
+               -F "fileToUpload=@ChakraTimer-unsigned.ipa" \
+               https://catbox.moe/user/api.php || true
+          echo ""
+          echo "0x0:"
+          curl -s -F "file=@ChakraTimer-unsigned.ipa" \
+               -A "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)" \
+               https://0x0.st || true
+          echo ""
+          echo "================ 下载链接结束 ================"
     artifacts:
       - ChakraTimer-unsigned.ipa
