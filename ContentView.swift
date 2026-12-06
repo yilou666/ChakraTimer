@@ -1,8 +1,12 @@
 import SwiftUI
 import UIKit
+import UserNotifications
 
 struct ContentView: View {
     @ObservedObject var model: TimerModel
+
+    @State private var notifyStatus = "读取中…"
+    @State private var hasExtension = false
 
     var body: some View {
         ScrollView {
@@ -59,6 +63,25 @@ struct ContentView: View {
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
 
+                // 自检
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("自检")
+                        .font(.headline)
+                    infoRow("通知权限", notifyStatus)
+                    infoRow("录屏扩展", hasExtension ? "已打包 ✅" : "缺失 ❌")
+                    Button {
+                        testNotification()
+                    } label: {
+                        Label("发一条测试通知", systemImage: "bell.badge")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                }
+                .padding()
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 14))
+                .task { refreshAuth() }
+
                 // 当前配置展示
                 VStack(alignment: .leading, spacing: 10) {
                     Text("当前检测参数")
@@ -103,6 +126,41 @@ struct ContentView: View {
             Text(title).font(.subheadline).foregroundStyle(.secondary)
             Spacer()
             Text(value).font(.subheadline.monospacedDigit()).foregroundStyle(.primary)
+        }
+    }
+
+    private func refreshAuth() {
+        hasExtension = FileManager.default.fileExists(
+            atPath: Bundle.main.bundlePath + "/PlugIns/BroadcastExtension.appex")
+        UNUserNotificationCenter.current().getNotificationSettings { st in
+            var text: String
+            switch st.authorizationStatus {
+            case .authorized: text = "已授权"
+            case .denied: text = "被拒绝"
+            case .notDetermined: text = "未询问"
+            case .provisional: text = "临时授权"
+            case .ephemeral: text = "临时"
+            @unknown default: text = "未知"
+            }
+            text += st.alertSetting == .enabled ? " · 横幅开" : " · 横幅关"
+            text += st.soundSetting == .enabled ? " · 声音开" : " · 声音关"
+            DispatchQueue.main.async { notifyStatus = text }
+        }
+    }
+
+    private func testNotification() {
+        let c = UNMutableNotificationContent()
+        c.title = "测试通知"
+        c.body = "看到这条 = 通知链路正常"
+        c.sound = .default
+        let req = UNNotificationRequest(identifier: "test-\(UUID().uuidString)",
+                                        content: c,
+                                        trigger: UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false))
+        UNUserNotificationCenter.current().add(req) { err in
+            DispatchQueue.main.async {
+                if let e = err { notifyStatus = "发送失败：\(e.localizedDescription)" }
+                else { notifyStatus = "已发送，等 1 秒" }
+            }
         }
     }
 }
