@@ -13,15 +13,23 @@ workflows:
           brew install xcodegen || true
           xcodegen --version
       - name: 生成 Xcode 工程
-        script: xcodegen generate
+        script: |
+          xcodegen generate
+          echo "--- 生成的 scheme ---"
+          xcodebuild -list -project ChakraTimer.xcodeproj 2>&1 | head -30
       - name: 编译
         script: |
-          set -e
+          set -o pipefail
           xcodebuild -project ChakraTimer.xcodeproj -scheme "$SCHEME" \
             -configuration Release -sdk iphoneos -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" \
-            ARCHS=arm64 ONLY_ACTIVE_ARCH=NO
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=NO > build.log 2>&1 || {
+              echo "============ 编译失败，下面是错误行 ============"
+              grep -i -E "error:|BUILD FAILED|failed|The following build commands" build.log | head -80 || true
+              echo "============ 错误行结束 ============"
+              exit 1
+            }
       - name: 打包 ipa
         script: |
           set -e
