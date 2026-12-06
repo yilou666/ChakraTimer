@@ -10,11 +10,19 @@ class SampleHandler: RPBroadcastSampleHandler {
 
     private let detector = ChakraDetector()
 
+    private var lastBeat = Date.distantPast
+    private var beatCount = 0
+
     override func broadcastStarted(withSetupInfo setupInfo: [String: NSObject]?) {
         detector.reset()
         detector.onTrigger = { [weak self] in
             self?.handleTriggered()
         }
+        lastBeat = Date()
+        scheduleNotification(title: "✅ 已开始分析",
+                             body: "正在读取画面，等你打一局",
+                             after: 0.5,
+                             sound: nil)
     }
 
     override func broadcastPaused() {}
@@ -29,6 +37,17 @@ class SampleHandler: RPBroadcastSampleHandler {
         guard sampleBufferType == .video,
               let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
         detector.process(pixelBuffer)
+
+        // 自检心跳：每 10 秒报一次"看到了什么"，最多 10 次
+        if beatCount < 10, Date().timeIntervalSince(lastBeat) > 10 {
+            beatCount += 1
+            lastBeat = Date()
+            scheduleNotification(
+                title: "📊 自检",
+                body: "帧 \(detector.lastFrameSize) · 最大变化率 \(String(format: "%.3f", detector.lastMaxRatio)) · 阈值 \(String(format: "%.2f", AppConfig.shared.changeThreshold))",
+                after: 0.05,
+                sound: nil)
+        }
     }
 
     // MARK: - 触发处理（任一方查克拉变化都会走到这里）
