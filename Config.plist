@@ -9,20 +9,24 @@
     <!-- 己方查克拉条：x, y, 宽, 高（0~1 相对值，原点 = 屏幕左上角） -->
     <key>roi</key>
     <array>
-        <real>0.130</real>
+        <real>0.185</real>
         <real>0.082</real>
-        <real>0.821</real>
-        <real>0.063</real>
+        <real>0.070</real>
+        <real>0.055</real>
     </array>
 
     <!-- 对方查克拉条：同样格式。留空数组 = 不检测这一侧 -->
     <key>roi2</key>
     <array>
+        <real>0.752</real>
+        <real>0.090</real>
+        <real>0.062</real>
+        <real>0.045</real>
     </array>
 
     <!-- 灵敏度：0.05 很灵敏，0.12 推荐起点，0.25 很迟钝 -->
     <key>changeThreshold</key>
-    <real>0.12</real>
+    <real>0.06</real>
 
     <!-- 触发冷却秒数：短一点才能"任一方再扣就重新计时" -->
     <key>cooldown</key>
