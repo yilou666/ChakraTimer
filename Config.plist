@@ -2,32 +2,33 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <!-- 留空 = 不使用 App Groups（免费 Apple ID 签名必须留空）。
-         如果你有付费开发者账号或企业签名，可以填 group.com.yourname.chakratimer，
-         主 App 的倒计时圆环就能和录屏扩展实时联动。 -->
+    <!-- 留空 = 不使用 App Groups（免费 Apple ID 签名必须留空）。 -->
     <key>appGroupID</key>
     <string></string>
 
-    <!-- 查克拉条区域：x, y, 宽, 高，均为 0~1 的相对值，原点在屏幕左上角。
-         默认给的是屏幕底部中间一条。实际需要在游戏里录屏后对着画面微调。
-         建议：只框"条本身"，不要框到旁边装饰，框得越紧越准。 -->
+    <!-- 己方查克拉条：x, y, 宽, 高（0~1 相对值，原点 = 屏幕左上角） -->
     <key>roi</key>
     <array>
-        <real>0.08</real>
-        <real>0.87</real>
-        <real>0.84</real>
-        <real>0.05</real>
+        <real>0.130</real>
+        <real>0.082</real>
+        <real>0.821</real>
+        <real>0.063</real>
     </array>
 
-    <!-- 灵敏度：0.05 很灵敏（容易误触发），0.12 推荐起点，0.25 很迟钝 -->
+    <!-- 对方查克拉条：同样格式。留空数组 = 不检测这一侧 -->
+    <key>roi2</key>
+    <array>
+    </array>
+
+    <!-- 灵敏度：0.05 很灵敏，0.12 推荐起点，0.25 很迟钝 -->
     <key>changeThreshold</key>
     <real>0.12</real>
 
-    <!-- 触发冷却秒数，防止连续重复触发（略大于 15） -->
+    <!-- 触发冷却秒数：短一点才能"任一方再扣就重新计时" -->
     <key>cooldown</key>
-    <real>16</real>
+    <real>3</real>
 
-    <!-- 每 N 帧分析一次。60fps 建议 4~6；30fps 建议 2~3 -->
+    <!-- 每 N 帧分析一次。60fps 建议 4~6 -->
     <key>frameDivider</key>
     <integer>4</integer>
 </dict>
