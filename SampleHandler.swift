@@ -31,18 +31,23 @@ class SampleHandler: RPBroadcastSampleHandler {
         detector.process(pixelBuffer)
     }
 
-    // MARK: - 触发处理
+    // MARK: - 触发处理（任一方查克拉变化都会走到这里）
     private func handleTriggered() {
         SharedStore.lastTrigger = Date()   // 有 App Group 时主 App 会读到并联动圆环
+
+        let center = UNUserNotificationCenter.current()
+        // 新一轮开始：清掉上一轮还没弹出的通知，保证"重新计时"
+        center.removeAllPendingNotificationRequests()
+        center.removeAllDeliveredNotifications()
 
         // 兜底提醒：扩展里不能出声/震动，只能走本地通知（声音由系统播放）
         scheduleNotification(title: "查克拉被扣",
                              body: "15 秒倒计时开始",
-                             after: 0.2,
+                             after: 0.1,
                              sound: .default)
-        scheduleNotification(title: "15 秒到",
+        scheduleNotification(title: "⚠️ 只剩 1 秒",
                              body: "注意对手下一波节奏",
-                             after: 15,
+                             after: 14,
                              sound: .default)
     }
 
