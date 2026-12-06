@@ -2,20 +2,20 @@ import CoreVideo
 import CoreGraphics
 import Foundation
 
-/// 查克拉条检测器
-/// 思路：把 ROI 横向切成 200 列，每列取纵向平均亮度 → 一维剖面；
-/// 与上一帧剖面比较，变化率超过阈值就判定"被扣"。
+/// 查克拉条检测器（支持多条 ROI：己方 + 对方）
+/// 思路：把每个 ROI 横向切成 200 列，每列取纵向平均亮度 → 一维剖面；
+/// 与该 ROI 上一帧剖面比较，任一 ROI 变化率超阈值就判定"被扣"。
 /// 只看灰度，不认颜色，换皮肤/换版本都稳。
 final class ChakraDetector {
 
-    private var lastProfile: [Double] = []
+    private var lastProfiles: [[Double]] = []
     private var lastTriggerAt = Date.distantPast
     private var frameCounter = 0
 
     var onTrigger: (() -> Void)?
 
     func reset() {
-        lastProfile = []
+        lastProfiles = []
         lastTriggerAt = .distantPast
         frameCounter = 0
     }
@@ -25,24 +25,32 @@ final class ChakraDetector {
         frameCounter += 1
         if frameCounter % max(1, cfg.frameDivider) != 0 { return }
 
-        guard let profile = columnProfile(pixelBuffer, roi: cfg.roi) else { return }
-        defer { lastProfile = profile }
+        let ready = (lastProfiles.count == cfg.rois.count)
+        var newProfiles: [[Double]] = []
+        newProfiles.reserveCapacity(cfg.rois.count)
+        var maxRatio = 0.0
 
-        guard !profile.isEmpty, lastProfile.count == profile.count else { return }
+        for (i, roi) in cfg.rois.enumerated() {
+            let current = columnProfile(pixelBuffer, roi: roi)
+            let previous: [Double]? = ready ? lastProfiles[i] : nil
 
-        var diff = 0.0
-        var base = 0.0
-        for i in 0..<profile.count {
-            diff += abs(profile[i] - lastProfile[i])
-            base += abs(lastProfile[i])
+            if let cur = current, let prev = previous, cur.count == prev.count, !cur.isEmpty {
+                var diff = 0.0
+                var base = 0.0
+                for k in 0..<cur.count {
+                    diff += abs(cur[k] - prev[k])
+                    base += abs(prev[k])
+                }
+                let avg = base / Double(cur.count)
+                if avg >= 8 {                       // 全黑（切场景）时不判
+                    maxRatio = max(maxRatio, diff / base)
+                }
+            }
+            newProfiles.append(current ?? previous ?? [])
         }
+        lastProfiles = newProfiles
 
-        // 整条几乎全黑（切场景/黑屏）时不判
-        let avg = base / Double(profile.count)
-        if avg < 8 { return }
-
-        let ratio = diff / base
-        guard ratio > cfg.changeThreshold else { return }
+        guard maxRatio > cfg.changeThreshold else { return }
         guard Date().timeIntervalSince(lastTriggerAt) > cfg.cooldown else { return }
 
         lastTriggerAt = Date()
